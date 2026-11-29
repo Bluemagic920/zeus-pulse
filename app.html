@@ -86,7 +86,7 @@
         <div class="flex flex-wrap items-center gap-2.5">
           <button type="button" id="btn-sync-stripe" onclick="syncFromProfitHarborSales()"
             class="px-3.5 py-2.5 rounded-xl bg-[#111827] hover:bg-[#1E293B] text-sky-300 text-xs sm:text-sm font-bold border border-sky-500/30 cursor-pointer">
-            <i class="fa-brands fa-stripe-s mr-1.5"></i>Sync ProfitHarbor Sales
+            <i id="sync-stripe-icon" class="fa-brands fa-stripe-s mr-1.5"></i><span id="sync-stripe-label">Sync ProfitHarbor Sales</span>
           </button>
           <button type="button" onclick="openDataEntryModal()"
             class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold cursor-pointer">
@@ -230,7 +230,7 @@
       d.className = `pointer-events-auto bg-[#0F172A] border ${cls} px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold`;
       d.textContent = msg;
       c.appendChild(d);
-      setTimeout(() => { if (d.parentElement) d.remove(); }, 3600);
+      setTimeout(() => { if (d.parentElement) d.remove(); }, 4000);
     }
 
     function formatUSD(amount, showPlus = false) {
@@ -246,7 +246,7 @@
         period: 'Live Workspace — Ready for Sales or Manual Entry',
         connectors: ['ProfitHarbor Sales / Stripe'],
         metrics: { grossRevenue: 0, totalExpenses: 0, cashOnHand: 0, runwayMonths: 0, refundRatePct: 0, overdueInvoicesAmount: 0 },
-        narrative: `Signed in as <strong>${email || 'account'}</strong>. Click <strong>Sync ProfitHarbor Sales</strong> to pull live Stripe sales totals or <strong>Enter / Edit Data</strong> to type numbers manually.`
+        narrative: `Signed in as <strong>${email || 'account'}</strong>. Click <strong>Sync ProfitHarbor Sales</strong> to check live Stripe sales totals or <strong>Enter / Edit Data</strong> to type numbers manually.`
       };
     }
 
@@ -289,16 +289,24 @@
 
     async function syncFromProfitHarborSales() {
       const btn = document.getElementById('btn-sync-stripe');
+      const icon = document.getElementById('sync-stripe-icon');
+      const label = document.getElementById('sync-stripe-label');
       if (btn) btn.disabled = true;
+      if (icon) icon.className = 'fa-solid fa-spinner fa-spin mr-1.5';
+      if (label) label.textContent = 'Syncing Sales...';
+      document.getElementById('last-sync-label').textContent = 'Checking ProfitHarbor Sales API...';
+
       try {
         let totalRev = 0;
         let orderCount = 0;
+        let reachedApi = false;
 
         const endpoints = [`${SALES_API_URL}/api/summary`, `${SALES_API_URL}/summary`, `${SALES_API_URL}/api/sales`];
         for (const url of endpoints) {
           try {
             const res = await fetch(url, { headers: { Accept: 'application/json' } });
             if (res.ok) {
+              reachedApi = true;
               const data = await res.json();
               const rawCentsOrDollars =
                 data?.total_revenue ?? data?.gross_revenue ?? data?.revenue_total ?? data?.total ?? 0;
@@ -310,20 +318,32 @@
           } catch (_) {}
         }
 
+        const nowLabel = new Date().toLocaleTimeString();
         const ws = WORKSPACES[currentWorkspaceKey];
         ws.metrics.grossRevenue = totalRev;
         if (ws.metrics.cashOnHand === 0 && totalRev > 0) {
           ws.metrics.cashOnHand = totalRev;
         }
         ws.period = `ProfitHarbor Sales Sync • ${new Date().toLocaleDateString()}`;
-        ws.narrative = totalRev > 0
-          ? `Synced <strong>${formatUSD(totalRev)}</strong> across <strong>${orderCount || 'active'}</strong> ProfitHarbor Stripe orders.`
-          : `Connected to ProfitHarbor Sales — <strong>$0</strong> recorded so far while marketing is underway. Ready as soon as your first sale lands!`;
 
-        document.getElementById('last-sync-label').textContent = `Last sync: ${new Date().toLocaleTimeString()}`;
+        if (totalRev > 0) {
+          ws.narrative = `Synced <strong>${formatUSD(totalRev)}</strong> across <strong>${orderCount || 'active'}</strong> ProfitHarbor Stripe orders at ${nowLabel}.`;
+          document.getElementById('last-sync-label').textContent = `Synced live sales at ${nowLabel}`;
+          showToast(`Synced ${formatUSD(totalRev)} from ProfitHarbor Sales`, 'success');
+        } else if (reachedApi) {
+          ws.narrative = `Sync completed at <strong>${nowLabel}</strong> — <strong>$0</strong> recorded so far while marketing is underway. Ready as soon as your first sale lands!`;
+          document.getElementById('last-sync-label').textContent = `Checked at ${nowLabel} ($0 sales so far)`;
+          showToast(`Sync complete (${nowLabel}) — $0 sales recorded so far`, 'info');
+        } else {
+          ws.narrative = `Sync ran at <strong>${nowLabel}</strong> — no sales endpoint responded yet (or $0 activity), keeping workspace at <strong>$0</strong> until sales arrive or you enter data.`;
+          document.getElementById('last-sync-label').textContent = `Checked at ${nowLabel} (no sales feed / $0)`;
+          showToast(`Sync checked at ${nowLabel} — $0 sales shown`, 'info');
+        }
+
         renderDashboard();
-        showToast(totalRev > 0 ? `Synced ${formatUSD(totalRev)} from ProfitHarbor Sales` : 'Synced — $0 sales recorded so far', 'success');
       } finally {
+        if (icon) icon.className = 'fa-brands fa-stripe-s mr-1.5';
+        if (label) label.textContent = 'Sync ProfitHarbor Sales';
         if (btn) btn.disabled = false;
       }
     }
