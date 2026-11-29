@@ -1,226 +1,82 @@
-<!-- SUPABASE SIGN IN / SIGN UP MODAL -->
-  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-    <div class="bg-[#111827] border border-[#1E293B] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
-      <div class="px-6 py-4 bg-[#0F172A] border-b border-[#1E293B] flex items-center justify-between">
-        <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Zeus One Pulse Account</span>
-          <h3 id="auth-modal-title" class="text-base font-extrabold text-white">Sign In to Your Workspace</h3>
-        </div>
-        <button type="button" onclick="closeAuthModal()" class="text-slate-400 hover:text-white p-1.5 cursor-pointer">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
-      </div>
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZEUS ONE Pulse — Zero-Export Executive Rollups | pulse.profitharborai.com</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
-      <div class="p-6 space-y-4">
-        <div id="auth-status-banner" class="hidden rounded-xl px-3.5 py-2.5 text-xs"></div>
-
-        <!-- Signed-in state -->
-        <div id="auth-signed-in-panel" class="hidden space-y-4">
-          <div class="bg-[#080B12] border border-[#1E293B] rounded-xl p-4 space-y-1.5 text-xs">
-            <div class="text-slate-400">Signed in as</div>
-            <div id="auth-user-email" class="font-mono font-semibold text-white text-sm"></div>
-            <div id="auth-entitlement-badge" class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold"></div>
-          </div>
-          <div class="flex flex-col sm:flex-row gap-2.5">
-            <a href="app.html" class="flex-1 text-center py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition-all">
-              Open Workspace &rarr;
-            </a>
-            <button type="button" onclick="handleSignOut()" class="py-2.5 px-4 rounded-xl bg-[#080B12] hover:bg-[#1E293B] border border-[#1E293B] text-slate-300 font-semibold text-sm cursor-pointer">
-              Sign Out
-            </button>
-          </div>
-        </div>
-
-        <!-- Sign-in / Sign-up form -->
-        <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
-          <div class="flex bg-[#080B12] p-1 rounded-xl border border-[#1E293B] text-xs font-semibold">
-            <button type="button" id="tab-signin" onclick="setAuthMode('signin')" class="flex-1 py-1.5 rounded-lg bg-amber-500 text-slate-950 cursor-pointer">
-              Sign In
-            </button>
-            <button type="button" id="tab-signup" onclick="setAuthMode('signup')" class="flex-1 py-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer">
-              Create Account
-            </button>
-          </div>
-
-          <div>
-            <label for="auth-email" class="block text-xs font-semibold text-slate-300 mb-1">Email Address</label>
-            <input type="email" id="auth-email" required autocomplete="email" placeholder="you@company.com"
-              class="w-full bg-[#080B12] border border-[#1E293B] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
-          </div>
-
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <label for="auth-password" class="block text-xs font-semibold text-slate-300">Password</label>
-              <button type="button" onclick="handlePasswordReset()" class="text-[11px] text-sky-400 hover:underline cursor-pointer">
-                Forgot password?
-              </button>
-            </div>
-            <input type="password" id="auth-password" required autocomplete="current-password" placeholder="••••••••"
-              class="w-full bg-[#080B12] border border-[#1E293B] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
-          </div>
-
-          <button type="submit" id="auth-submit-btn"
-            class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 transition-all cursor-pointer">
-            Sign In to Pulse
-          </button>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    const SUPABASE_URL = window.SUPABASE_URL || 'https://nhiqbcevcdxfzvrprgck.supabase.co';
-    const SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY || 'sb_publishable_VwM3o7h2Jxq9_2WkkdE4kg_WKU6bvP6';
-
-    const supabaseClient = window.supabase
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
-
-    let authMode = 'signin';
-
-    function showAuthStatus(msg, isError = false) {
-      const banner = document.getElementById('auth-status-banner');
-      banner.className = isError
-        ? 'rounded-xl px-3.5 py-2.5 text-xs bg-rose-500/15 border border-rose-500/40 text-rose-300'
-        : 'rounded-xl px-3.5 py-2.5 text-xs bg-emerald-500/15 border border-emerald-500/40 text-emerald-300';
-      banner.textContent = msg;
-      banner.classList.remove('hidden');
-    }
-
-    function setAuthMode(mode) {
-      authMode = mode;
-      const isSignIn = mode === 'signin';
-      document.getElementById('auth-modal-title').textContent = isSignIn ? 'Sign In to Your Workspace' : 'Create Your Pulse Account';
-      document.getElementById('auth-submit-btn').textContent = isSignIn ? 'Sign In to Pulse' : 'Create Account & Continue';
-      document.getElementById('tab-signin').className = isSignIn
-        ? 'flex-1 py-1.5 rounded-lg bg-amber-500 text-slate-950 cursor-pointer'
-        : 'flex-1 py-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer';
-      document.getElementById('tab-signup').className = !isSignIn
-        ? 'flex-1 py-1.5 rounded-lg bg-amber-500 text-slate-950 cursor-pointer'
-        : 'flex-1 py-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer';
-    }
-
-    async function refreshSessionUI() {
-      if (!supabaseClient) return;
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      const user = session?.user || null;
-      const navLabel = document.getElementById('nav-auth-label');
-      const signedInPanel = document.getElementById('auth-signed-in-panel');
-      const form = document.getElementById('auth-form');
-
-      if (user) {
-        if (navLabel) navLabel.textContent = 'My Workspace';
-        document.getElementById('auth-user-email').textContent = user.email || user.id;
-
-        let tierLabel = 'Workspace Active';
-        try {
-          const { data: ownerRow } = await supabaseClient
-            .from('owner_entitlements')
-            .select('role, lifetime_business, lifetime_pro')
-            .eq('user_id', user.id)
-            .maybeSingle();
-
-          const { data: wsRow } = await supabaseClient
-            .from('pulse_workspaces')
-            .select('id, company_name, plan_tier, subscription_status')
-            .eq('owner_email', user.email)
-            .limit(1)
-            .maybeSingle();
-
-          if (ownerRow?.role === 'owner' || ownerRow?.lifetime_business) {
-            tierLabel = 'OWNER • AGENCY / FULL ACCESS';
-          } else if (wsRow?.plan_tier) {
-            tierLabel = `${String(wsRow.plan_tier).toUpperCase()} (${wsRow.subscription_status || 'active'})`;
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#080B12',
+            surface: '#0F172A',
+            card: '#111827',
+            borderline: '#1E293B',
+            zeus: {
+              DEFAULT: '#F59E0B',
+              dark: '#D97706',
+              light: '#FBBF24',
+            },
+            electric: {
+              DEFAULT: '#38BDF8',
+              dark: '#0EA5E9',
+            }
           }
-          if (wsRow?.id) {
-            localStorage.setItem('pulse_active_workspace_id', wsRow.id);
-          }
-        } catch (_) {}
-
-        document.getElementById('auth-entitlement-badge').textContent = tierLabel;
-        signedInPanel.classList.remove('hidden');
-        form.classList.add('hidden');
-      } else {
-        if (navLabel) navLabel.textContent = 'Sign In';
-        signedInPanel.classList.add('hidden');
-        form.classList.remove('hidden');
-      }
-    }
-
-    function openAuthModal() {
-      document.getElementById('auth-status-banner').classList.add('hidden');
-      refreshSessionUI();
-      const modal = document.getElementById('auth-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeAuthModal() {
-      const modal = document.getElementById('auth-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    async function handleAuthSubmit(e) {
-      e.preventDefault();
-      if (!supabaseClient) {
-        showAuthStatus('Supabase client could not initialize.', true);
-        return;
-      }
-      const email = document.getElementById('auth-email').value.trim();
-      const password = document.getElementById('auth-password').value;
-      const btn = document.getElementById('auth-submit-btn');
-      btn.disabled = true;
-
-      try {
-        if (authMode === 'signin') {
-          const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-          if (error) throw error;
-          showAuthStatus('Signed in! Loading your workspace...');
-          await refreshSessionUI();
-          setTimeout(() => { window.location.href = 'app.html'; }, 500);
-        } else {
-          const { error } = await supabaseClient.auth.signUp({ email, password });
-          if (error) throw error;
-          showAuthStatus('Account created! Check your email to confirm, or sign in if instant sign-in is enabled.');
         }
-      } catch (err) {
-        showAuthStatus(err.message || 'Authentication failed.', true);
-      } finally {
-        btn.disabled = false;
       }
-    }
-
-    async function handlePasswordReset() {
-      if (!supabaseClient) {
-        showAuthStatus('Supabase client could not initialize.', true);
-        return;
-      }
-      const email = document.getElementById('auth-email').value.trim();
-      if (!email) {
-        showAuthStatus('Enter your email address above first.', true);
-        return;
-      }
-      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin + '/app.html'
-      });
-      if (error) {
-        showAuthStatus(error.message, true);
-      } else {
-        showAuthStatus('Password reset link sent to ' + email);
-      }
-    }
-
-    async function handleSignOut() {
-      if (!supabaseClient) return;
-      await supabaseClient.auth.signOut();
-      localStorage.removeItem('pulse_active_workspace_id');
-      await refreshSessionUI();
-      showAuthStatus('Signed out.');
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      refreshSessionUI();
-    });
+    };
   </script>
+
+  <style>
+    body {
+      background-color: #080B12;
+      color: #F8FAFC;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .zeus-glow {
+      box-shadow: 0 0 36px -8px rgba(245, 158, 11, 0.28);
+    }
+    .hero-grid {
+      background-image: radial-gradient(rgba(245, 158, 11, 0.12) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    /* Fallback utility & modal styling if Tailwind CDN is blocked or slow */
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .fixed { position: fixed; }
+    .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+    .z-40 { z-index: 40; }
+    .z-50 { z-index: 50; }
+    .items-center { align-items: center; }
+    .justify-center { justify-content: center; }
+    .justify-between { justify-content: space-between; }
+    .bg-black\/80 { background-color: rgba(0, 0, 0, 0.82); }
+    .p-4 { padding: 1rem; }
+    .p-6 { padding: 1.5rem; }
+    .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+    .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .w-full { width: 100%; }
+    .max-w-md { max-width: 28rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem;
