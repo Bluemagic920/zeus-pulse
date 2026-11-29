@@ -1,187 +1,226 @@
-<!DOCTYPE html>
-<html lang="en" class="dark scroll-smooth">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ZEUS ONE Pulse — Zero-Export Executive Rollups | pulse.profitharborai.com</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Inter & JetBrains Mono Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
-  <!-- Font Awesome -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            obsidian: '#080B12',
-            surface: '#0F172A',
-            card: '#111827',
-            borderline: '#1E293B',
-            zeus: {
-              DEFAULT: '#F59E0B',
-              dark: '#D97706',
-              light: '#FBBF24',
-            },
-            electric: {
-              DEFAULT: '#38BDF8',
-              dark: '#0EA5E9',
-            }
-          }
-        }
-      }
-    };
-  </script>
-
-  <style>
-    body {
-      background-color: #080B12;
-      color: #F8FAFC;
-      font-family: 'Inter', system-ui, sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
-    }
-    .zeus-glow {
-      box-shadow: 0 0 36px -8px rgba(245, 158, 11, 0.28);
-    }
-    .hero-grid {
-      background-image: radial-gradient(rgba(245, 158, 11, 0.12) 1px, transparent 1px);
-      background-size: 28px 28px;
-    }
-  </style>
-  <!-- Supabase JS -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head>
-<body class="min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
-
-  <!-- Toast Notification Banner -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
-
-  <!-- Top Navigation -->
-  <header class="sticky top-0 z-40 bg-[#080B12]/90 backdrop-blur-md border-b border-[#1E293B]">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-      
-      <!-- Brand -->
-      <a href="#" class="flex items-center gap-3">
-        <img src="zeus-pulse-logo.jpg" alt="Zeus One Executive Pulse"
-          onerror="this.style.display='none'; document.getElementById('nav-fallback-badge').classList.remove('hidden');"
-          class="h-11 w-auto rounded-lg object-contain border border-amber-500/30 shadow-md shadow-amber-500/15" />
-        <div id="nav-fallback-badge" class="hidden flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-amber-700 flex items-center justify-center text-slate-950 font-extrabold text-lg shadow-lg shadow-amber-500/20">
-            <i class="fa-solid fa-bolt"></i>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="font-extrabold tracking-tight text-lg text-white">ZEUS ONE</span>
-            <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
-              Pulse
-            </span>
-          </div>
+<!-- SUPABASE SIGN IN / SIGN UP MODAL -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="bg-[#111827] border border-[#1E293B] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="px-6 py-4 bg-[#0F172A] border-b border-[#1E293B] flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Zeus One Pulse Account</span>
+          <h3 id="auth-modal-title" class="text-base font-extrabold text-white">Sign In to Your Workspace</h3>
         </div>
-      </a>
-
-      <!-- Desktop Nav Links -->
-      <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
-        <a href="#how-it-works" class="hover:text-white transition-colors">How It Works</a>
-        <a href="#live-sample" class="hover:text-white transition-colors">Sample Digest</a>
-        <a href="#roi-calculator" class="hover:text-white transition-colors">ROI Calculator</a>
-        <a href="#pricing" class="hover:text-white transition-colors">Pricing</a>
-      </nav>
-
-      <!-- Action Buttons -->
-      <div class="flex items-center gap-2.5">
-        <button type="button" id="nav-auth-btn" onclick="openAuthModal()"
-          class="px-3.5 py-2 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-slate-200 text-xs sm:text-sm font-semibold border border-[#1E293B] transition-all flex items-center gap-1.5 cursor-pointer">
-          <i class="fa-solid fa-right-to-bracket text-amber-400 text-xs"></i>
-          <span id="nav-auth-label">Sign In</span>
+        <button type="button" onclick="closeAuthModal()" class="text-slate-400 hover:text-white p-1.5 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
         </button>
-        <a href="app.html" class="hidden sm:inline-flex px-3.5 py-2 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-slate-200 text-xs sm:text-sm font-semibold border border-[#1E293B] transition-all">
-          Workspace Demo
-        </a>
-        <a href="#pricing" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold shadow-lg shadow-amber-500/20 transition-all">
-          Start Free Trial
-        </a>
       </div>
 
-    </div>
-  </header>
+      <div class="p-6 space-y-4">
+        <div id="auth-status-banner" class="hidden rounded-xl px-3.5 py-2.5 text-xs"></div>
 
-  <!-- HERO SECTION -->
-  <section class="relative hero-grid border-b border-[#1E293B] overflow-hidden">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-        
-        <!-- Left Copy -->
-        <div class="lg:col-span-6 space-y-6">
-          <div class="inline-block rounded-xl overflow-hidden border border-amber-500/30 shadow-xl shadow-amber-500/15 bg-[#080B12] max-w-[280px]">
-            <img src="zeus-pulse-logo.jpg" alt="Zeus One Executive Pulse — The 7:00 AM Monday Executive Brief"
-              onerror="this.parentElement.style.display='none';"
-              class="w-full h-auto block" />
+        <!-- Signed-in state -->
+        <div id="auth-signed-in-panel" class="hidden space-y-4">
+          <div class="bg-[#080B12] border border-[#1E293B] rounded-xl p-4 space-y-1.5 text-xs">
+            <div class="text-slate-400">Signed in as</div>
+            <div id="auth-user-email" class="font-mono font-semibold text-white text-sm"></div>
+            <div id="auth-entitlement-badge" class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold"></div>
           </div>
-
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold uppercase tracking-wider">
-            <i class="fa-solid fa-sparkles"></i>
-            <span>Zero CSV Exports &bull; Zero Dashboard Bloat</span>
-          </div>
-
-          <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight leading-[1.12]">
-            Know Your Real Profit Every Monday at <span class="whitespace-nowrap text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-amber-200">7:00 AM.</span>
-          </h1>
-
-          <p class="text-base sm:text-lg text-slate-300 leading-relaxed">
-            Stop spending Sunday nights exporting spreadsheets from QuickBooks, Stripe, Shopify, and Meta Ads. <strong>Zeus One Pulse</strong> reconciles your numbers automatically and pushes a plain-English executive digest straight to your Email, Slack, or Teams.
-          </p>
-
-          <div class="flex flex-wrap items-center gap-3 pt-2">
-            <a href="#pricing" class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-extrabold text-sm sm:text-base shadow-xl shadow-amber-500/25 transition-all flex items-center gap-2">
-              <span>Start 14-Day Free Trial</span>
-              <i class="fa-solid fa-arrow-right"></i>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <a href="app.html" class="flex-1 text-center py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition-all">
+              Open Workspace &rarr;
             </a>
-            <a href="app.html" class="px-5 py-3.5 rounded-xl bg-[#111827] hover:bg-[#1E293B] text-white font-semibold text-sm sm:text-base border border-[#1E293B] transition-all flex items-center gap-2">
-              <i class="fa-solid fa-play text-sky-400 text-xs"></i>
-              <span>Explore Interactive App</span>
-            </a>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-5 pt-2 text-xs text-slate-400">
-            <span class="flex items-center gap-1.5"><i class="fa-solid fa-lock text-emerald-400"></i> 100% Read-Only OAuth</span>
-            <span class="flex items-center gap-1.5"><i class="fa-solid fa-clock text-sky-400"></i> 3-Minute Setup</span>
-            <span class="flex items-center gap-1.5"><i class="fa-solid fa-shield-check text-amber-400"></i> Cancel Anytime</span>
+            <button type="button" onclick="handleSignOut()" class="py-2.5 px-4 rounded-xl bg-[#080B12] hover:bg-[#1E293B] border border-[#1E293B] text-slate-300 font-semibold text-sm cursor-pointer">
+              Sign Out
+            </button>
           </div>
         </div>
 
-        <!-- Right Interactive Sample Digest Card -->
-        <div id="live-sample" class="lg:col-span-6">
-          <div class="bg-[#111827] border border-[#1E293B] rounded-2xl overflow-hidden zeus-glow">
-            
-            <!-- Digest Top Bar with Niche Toggle -->
-            <div class="bg-[#0F172A] px-5 py-4 border-b border-[#1E293B] flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-200">Live Monday Digest Preview</span>
-              </div>
-              <div class="flex bg-[#080B12] p-0.5 rounded-lg border border-[#1E293B] text-xs">
-                <button onclick="setSampleNiche('ecom')" id="niche-ecom" class="px-2.5 py-1 rounded-md font-semibold bg-amber-500 text-slate-950">E-Commerce</button>
-                <button onclick="setSampleNiche('agency')" id="niche-agency" class="px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white">Agency</button>
-                <button onclick="setSampleNiche('retail')" id="niche-retail" class="px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white">Multi-Store</button>
-              </div>
+        <!-- Sign-in / Sign-up form -->
+        <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+          <div class="flex bg-[#080B12] p-1 rounded-xl border border-[#1E293B] text-xs font-semibold">
+            <button type="button" id="tab-signin" onclick="setAuthMode('signin')" class="flex-1 py-1.5 rounded-lg bg-amber-500 text-slate-950 cursor-pointer">
+              Sign In
+            </button>
+            <button type="button" id="tab-signup" onclick="setAuthMode('signup')" class="flex-1 py-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer">
+              Create Account
+            </button>
+          </div>
+
+          <div>
+            <label for="auth-email" class="block text-xs font-semibold text-slate-300 mb-1">Email Address</label>
+            <input type="email" id="auth-email" required autocomplete="email" placeholder="you@company.com"
+              class="w-full bg-[#080B12] border border-[#1E293B] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="auth-password" class="block text-xs font-semibold text-slate-300">Password</label>
+              <button type="button" onclick="handlePasswordReset()" class="text-[11px] text-sky-400 hover:underline cursor-pointer">
+                Forgot password?
+              </button>
             </div>
+            <input type="password" id="auth-password" required autocomplete="current-password" placeholder="••••••••"
+              class="w-full bg-[#080B12] border border-[#1E293B] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
 
-            <!-- Digest Content -->
-            <div class="p-6 space-y-5">
-              <div>
-                <div class="text-[11px] font-mono text-amber-400 uppercase">Monday 07:00 AM &bull; Delivered to Email &amp; #exec-pulse</div>
-                <h2 id="sample-company" class="text-lg font-extrabold text-white mt-0.5">Apex E-Commerce Co. — Weekly Pulse</h2>
-              </div>
+          <button type="submit" id="auth-submit-btn"
+            class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 transition-all cursor-pointer">
+            Sign In to Pulse
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
 
-              <div class="grid grid-cols-2 gap-3">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = window.SUPABASE_URL || 'https://nhiqbcevcdxfzvrprgck.supabase.co';
+    const SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY || 'sb_publishable_VwM3o7h2Jxq9_2WkkdE4kg_WKU6bvP6';
+
+    const supabaseClient = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    let authMode = 'signin';
+
+    function showAuthStatus(msg, isError = false) {
+      const banner = document.getElementById('auth-status-banner');
+      banner.className = isError
+        ? 'rounded-xl px-3.5 py-2.5 text-xs bg-rose-500/15 border border-rose-500/40 text-rose-300'
+        : 'rounded-xl px-3.5 py-2.5 text-xs bg-emerald-500/15 border border-emerald-500/40 text-emerald-300';
+      banner.textContent = msg;
+      banner.classList.remove('hidden');
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isSignIn = mode === 'signin';
+      document.getElementById('auth-modal-title').textContent = isSignIn ? 'Sign In to Your Workspace' : 'Create Your Pulse Account';
+      document.getElementById('auth-submit-btn').textContent = isSignIn ? 'Sign In to Pulse' : 'Create Account & Continue';
+      document.getElementById('tab-signin').className = isSignIn
+        ? 'flex-1 py-1.5 rounded-lg bg-amber-500 text-slate-950 cursor-pointer'
+        : 'flex-1 py-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer';
+      document.getElementById('tab-signup').className = !isSignIn
+        ? 'flex-1 py-1.5 rounded-lg bg-amber-500 text-slate-950 cursor-pointer'
+        : 'flex-1 py-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer';
+    }
+
+    async function refreshSessionUI() {
+      if (!supabaseClient) return;
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      const user = session?.user || null;
+      const navLabel = document.getElementById('nav-auth-label');
+      const signedInPanel = document.getElementById('auth-signed-in-panel');
+      const form = document.getElementById('auth-form');
+
+      if (user) {
+        if (navLabel) navLabel.textContent = 'My Workspace';
+        document.getElementById('auth-user-email').textContent = user.email || user.id;
+
+        let tierLabel = 'Workspace Active';
+        try {
+          const { data: ownerRow } = await supabaseClient
+            .from('owner_entitlements')
+            .select('role, lifetime_business, lifetime_pro')
+            .eq('user_id', user.id)
+            .maybeSingle();
+
+          const { data: wsRow } = await supabaseClient
+            .from('pulse_workspaces')
+            .select('id, company_name, plan_tier, subscription_status')
+            .eq('owner_email', user.email)
+            .limit(1)
+            .maybeSingle();
+
+          if (ownerRow?.role === 'owner' || ownerRow?.lifetime_business) {
+            tierLabel = 'OWNER • AGENCY / FULL ACCESS';
+          } else if (wsRow?.plan_tier) {
+            tierLabel = `${String(wsRow.plan_tier).toUpperCase()} (${wsRow.subscription_status || 'active'})`;
+          }
+          if (wsRow?.id) {
+            localStorage.setItem('pulse_active_workspace_id', wsRow.id);
+          }
+        } catch (_) {}
+
+        document.getElementById('auth-entitlement-badge').textContent = tierLabel;
+        signedInPanel.classList.remove('hidden');
+        form.classList.add('hidden');
+      } else {
+        if (navLabel) navLabel.textContent = 'Sign In';
+        signedInPanel.classList.add('hidden');
+        form.classList.remove('hidden');
+      }
+    }
+
+    function openAuthModal() {
+      document.getElementById('auth-status-banner').classList.add('hidden');
+      refreshSessionUI();
+      const modal = document.getElementById('auth-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAuthModal() {
+      const modal = document.getElementById('auth-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      if (!supabaseClient) {
+        showAuthStatus('Supabase client could not initialize.', true);
+        return;
+      }
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const btn = document.getElementById('auth-submit-btn');
+      btn.disabled = true;
+
+      try {
+        if (authMode === 'signin') {
+          const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          showAuthStatus('Signed in! Loading your workspace...');
+          await refreshSessionUI();
+          setTimeout(() => { window.location.href = 'app.html'; }, 500);
+        } else {
+          const { error } = await supabaseClient.auth.signUp({ email, password });
+          if (error) throw error;
+          showAuthStatus('Account created! Check your email to confirm, or sign in if instant sign-in is enabled.');
+        }
+      } catch (err) {
+        showAuthStatus(err.message || 'Authentication failed.', true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function handlePasswordReset() {
+      if (!supabaseClient) {
+        showAuthStatus('Supabase client could not initialize.', true);
+        return;
+      }
+      const email = document.getElementById('auth-email').value.trim();
+      if (!email) {
+        showAuthStatus('Enter your email address above first.', true);
+        return;
+      }
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + '/app.html'
+      });
+      if (error) {
+        showAuthStatus(error.message, true);
+      } else {
+        showAuthStatus('Password reset link sent to ' + email);
+      }
+    }
+
+    async function handleSignOut() {
+      if (!supabaseClient) return;
+      await supabaseClient.auth.signOut();
+      localStorage.removeItem('pulse_active_workspace_id');
+      await refreshSessionUI();
+      showAuthStatus('Signed out.');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      refreshSessionUI();
+    });
+  </script>
