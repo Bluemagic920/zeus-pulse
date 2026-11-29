@@ -1,171 +1,269 @@
-<!-- MODAL 3: ENTER / EDIT YOUR OWN WORKSPACE METRICS & SAVE TO SUPABASE -->
-  <div id="data-entry-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-    <div class="bg-[#111827] border border-[#1E293B] rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZEUS ONE — Executive Pulse | Zero-Export Cross-Platform Rollup</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    body { background-color: #080B12; color: #F8FAFC; font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; margin: 0; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .zeus-glow { box-shadow: 0 0 28px -6px rgba(245, 158, 11, 0.25); }
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .fixed { position: fixed; }
+    .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+    .z-50 { z-index: 50; }
+    .items-center { align-items: center; }
+    .justify-center { justify-content: center; }
+    .p-4 { padding: 1rem; }
+    .p-6 { padding: 1.5rem; }
+    .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+    .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+    .w-full { width: 100%; }
+    .max-w-xl { max-width: 36rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    #data-entry-modal > div, #oauth-modal > div, #push-modal > div { background-color: #111827; color: #F8FAFC; border: 1px solid #1E293B; }
+    #data-entry-modal input, #data-entry-modal textarea, #data-entry-modal select {
+      width: 100%; box-sizing: border-box; background-color: #080B12; color: #FFFFFF;
+      border: 1px solid #1E293B; border-radius: 0.75rem; padding: 0.55rem 0.75rem; margin-top: 0.25rem;
+    }
+    #data-entry-modal button { border-radius: 0.75rem; padding: 0.6rem 1rem; font-weight: 700; cursor: pointer; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <header class="sticky top-0 z-40 bg-[#080B12]/95 border-b border-[#1E293B]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="font-extrabold tracking-tight text-lg text-white">ZEUS ONE</a>
+        <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">Executive Pulse</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span id="session-plan-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+          <span id="session-plan-label">DEMO MODE</span>
+        </span>
+        <select id="workspace-select" onchange="changeWorkspace(this.value)" aria-label="Select Business Workspace"
+          class="bg-[#111827] text-slate-100 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl border border-[#1E293B]"></select>
+        <button type="button" onclick="openDataEntryModal()"
+          class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer">
+          <i class="fa-solid fa-pen-to-square mr-1"></i>Enter / Edit Data
+        </button>
+        <button type="button" id="app-auth-action-btn" onclick="handleAppAuthButton()"
+          class="px-3 py-2 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-slate-200 text-xs font-semibold border border-[#1E293B] cursor-pointer">
+          Sign In
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <section id="view-pulse" class="space-y-6">
+      <div class="bg-[#0F172A] border border-[#1E293B] rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 rounded-full">Workspace Ready</span>
+            <span id="last-sync-label" class="text-xs text-slate-400 font-mono">Synced with workspace state</span>
+          </div>
+          <div id="connected-apps-bar" class="flex flex-wrap items-center gap-2 pt-1"></div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button type="button" onclick="openDataEntryModal()"
+            class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold cursor-pointer">
+            <i class="fa-solid fa-plus mr-1.5"></i>Add / Update Numbers
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-[#111827] border border-[#1E293B] rounded-2xl overflow-hidden zeus-glow">
+        <div class="bg-[#0F172A] px-5 sm:px-7 py-5 border-b border-[#1E293B]">
+          <div class="text-xs font-semibold uppercase tracking-wider text-amber-400 mb-1">Executive Rollup</div>
+          <h1 id="digest-title" class="text-xl sm:text-2xl font-extrabold text-white">Weekly Executive Pulse</h1>
+          <p id="digest-subtitle" class="text-xs sm:text-sm text-slate-400 mt-0.5"></p>
+        </div>
+
+        <div class="p-5 sm:p-7 space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-[#080B12] border border-[#1E293B] rounded-xl p-4">
+              <div class="text-xs text-slate-400 mb-1">Net Cash Flow</div>
+              <div id="kpi-net-value" class="text-2xl font-extrabold text-white tabular-nums">$0</div>
+            </div>
+            <div class="bg-[#080B12] border border-[#1E293B] rounded-xl p-4">
+              <div class="text-xs text-slate-400 mb-1">Gross Revenue</div>
+              <div id="kpi-rev-value" class="text-2xl font-extrabold text-white tabular-nums">$0</div>
+              <div id="kpi-rev-source" class="text-[11px] text-sky-400 font-mono mt-1"></div>
+            </div>
+            <div class="bg-[#080B12] border border-[#1E293B] rounded-xl p-4">
+              <div class="text-xs text-slate-400 mb-1">Total Outflows</div>
+              <div id="kpi-exp-value" class="text-2xl font-extrabold text-white tabular-nums">$0</div>
+              <div id="kpi-margin-val" class="text-xs text-amber-400 mt-1 tabular-nums">0.0% margin</div>
+            </div>
+            <div class="bg-[#080B12] border border-[#1E293B] rounded-xl p-4">
+              <div class="text-xs text-slate-400 mb-1">Operating Cash</div>
+              <div id="kpi-cash-value" class="text-2xl font-extrabold text-white tabular-nums">$0</div>
+              <div id="kpi-runway-badge" class="text-xs text-sky-400 mt-1 tabular-nums">0.0 Mos Runway</div>
+            </div>
+          </div>
+
+          <div class="bg-[#0F172A] border border-[#1E293B] rounded-xl p-4">
+            <div class="text-xs font-bold uppercase tracking-wider text-sky-400 mb-1">Executive Summary</div>
+            <p id="executive-narrative" class="text-sm text-slate-200 leading-relaxed"></p>
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-white">Guardrail Alerts (<span id="anomaly-count">0</span>)</h2>
+            </div>
+            <div id="anomalies-list" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+<div id="data-entry-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4">
+    <div class="bg-[#111827] border border-[#1E293B] rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl">
       <div class="px-6 py-4 border-b border-[#1E293B] flex items-center justify-between bg-[#0F172A]">
         <div>
-          <h3 class="font-bold text-white text-base flex items-center gap-2">
-            <i class="fa-solid fa-pen-to-square text-amber-400"></i>
-            <span>Enter Your Own Workspace Data</span>
-          </h3>
-          <p class="text-xs text-slate-400">Save your company name and real numbers directly to your workspace.</p>
+          <h3 class="font-bold text-white text-base">Enter Your Own Workspace Data</h3>
+          <p class="text-xs text-slate-400">Save your company name and real figures to your workspace.</p>
         </div>
-        <button type="button" onclick="closeDataEntryModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+        <button type="button" onclick="closeDataEntryModal()" class="text-slate-400 hover:text-white p-1.5 cursor-pointer">
           <i class="fa-solid fa-xmark text-lg"></i>
         </button>
       </div>
-
-      <form onsubmit="saveUserWorkspaceData(event)" class="p-6 overflow-y-auto space-y-4">
+      <form onsubmit="saveUserWorkspaceData(event)" class="p-6 space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label for="input-company-name" class="block text-xs font-semibold text-slate-300 mb-1">Company / Workspace Name</label>
-            <input type="text" id="input-company-name" required
-              class="w-full bg-[#080B12] border border-[#1E293B] rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+            <label for="input-company-name" class="block text-xs font-semibold text-slate-300">Company / Workspace Name</label>
+            <input type="text" id="input-company-name" required />
           </div>
           <div>
-            <label for="input-period" class="block text-xs font-semibold text-slate-300 mb-1">Reporting Period Label</label>
-            <input type="text" id="input-period"
-              class="w-full bg-[#080B12] border border-[#1E293B] rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+            <label for="input-period" class="block text-xs font-semibold text-slate-300">Reporting Period</label>
+            <input type="text" id="input-period" />
           </div>
         </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div>
-            <label for="input-gross-rev" class="block text-xs font-semibold text-slate-300 mb-1">Gross Revenue ($)</label>
-            <input type="number" step="any" id="input-gross-rev" required
-              class="w-full bg-[#080B12] border border-[#1E293B] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus:outline-none focus:border-amber-500" />
+            <label for="input-gross-rev" class="block text-xs font-semibold text-slate-300">Gross Revenue ($)</label>
+            <input type="number" step="any" id="input-gross-rev" required />
           </div>
           <div>
-            <label for="input-total-exp" class="block text-xs font-semibold text-slate-300 mb-1">Total Outflows / Spend ($)</label>
-            <input type="number" step="any" id="input-total-exp" required
-              class="w-full bg-[#080B12] border border-[#1E293B] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus:outline-none focus:border-amber-500" />
+            <label for="input-total-exp" class="block text-xs font-semibold text-slate-300">Total Outflows ($)</label>
+            <input type="number" step="any" id="input-total-exp" required />
           </div>
           <div>
-            <label for="input-cash-on-hand" class="block text-xs font-semibold text-slate-300 mb-1">Operating Cash ($)</label>
-            <input type="number" step="any" id="input-cash-on-hand" required
-              class="w-full bg-[#080B12] border border-[#1E293B] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus:outline-none focus:border-amber-500" />
+            <label for="input-cash-on-hand" class="block text-xs font-semibold text-slate-300">Operating Cash ($)</label>
+            <input type="number" step="any" id="input-cash-on-hand" required />
           </div>
         </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div>
-            <label for="input-runway" class="block text-xs font-semibold text-slate-300 mb-1">Runway (Months)</label>
-            <input type="number" step="0.1" id="input-runway" required
-              class="w-full bg-[#080B12] border border-[#1E293B] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus:outline-none focus:border-amber-500" />
+            <label for="input-runway" class="block text-xs font-semibold text-slate-300">Runway (Months)</label>
+            <input type="number" step="0.1" id="input-runway" required />
           </div>
           <div>
-            <label for="input-refund-pct" class="block text-xs font-semibold text-slate-300 mb-1">Refund Rate (%)</label>
-            <input type="number" step="0.1" id="input-refund-pct" required
-              class="w-full bg-[#080B12] border border-[#1E293B] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus:outline-none focus:border-amber-500" />
+            <label for="input-refund-pct" class="block text-xs font-semibold text-slate-300">Refund Rate (%)</label>
+            <input type="number" step="0.1" id="input-refund-pct" required />
           </div>
           <div>
-            <label for="input-overdue-amt" class="block text-xs font-semibold text-slate-300 mb-1">Overdue Invoices ($)</label>
-            <input type="number" step="any" id="input-overdue-amt" required
-              class="w-full bg-[#080B12] border border-[#1E293B] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus:outline-none focus:border-amber-500" />
+            <label for="input-overdue-amt" class="block text-xs font-semibold text-slate-300">Overdue Invoices ($)</label>
+            <input type="number" step="any" id="input-overdue-amt" required />
           </div>
         </div>
-
         <div>
-          <label for="input-narrative" class="block text-xs font-semibold text-slate-300 mb-1">Executive Notes / Summary</label>
-          <textarea id="input-narrative" rows="2"
-            class="w-full bg-[#080B12] border border-[#1E293B] rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"></textarea>
+          <label for="input-narrative" class="block text-xs font-semibold text-slate-300">Executive Notes</label>
+          <textarea id="input-narrative" rows="2"></textarea>
         </div>
-
         <div class="pt-2 flex items-center justify-end gap-2.5 border-t border-[#1E293B]">
-          <button type="button" onclick="closeDataEntryModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white cursor-pointer">
-            Cancel
-          </button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer">
-            Save Workspace Data
-          </button>
+          <button type="button" onclick="closeDataEntryModal()" class="bg-[#080B12] text-slate-300 border border-[#1E293B]">Cancel</button>
+          <button type="submit" class="bg-amber-500 text-slate-950">Save Workspace Data</button>
         </div>
       </form>
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const PULSE_SUPABASE_URL = 'https://nhiqbcevcdxfzvrprgck.supabase.co';
     const PULSE_SUPABASE_ANON_KEY = 'sb_publishable_VwM3o7h2Jxq9_2WkkdE4kg_WKU6bvP6';
-    const pulseSupabase = window.supabase
-      ? window.supabase.createClient(PULSE_SUPABASE_URL, PULSE_SUPABASE_ANON_KEY)
-      : null;
+    const pulseSupabase = window.supabase ? window.supabase.createClient(PULSE_SUPABASE_URL, PULSE_SUPABASE_ANON_KEY) : null;
 
+    const WORKSPACES = {
+      demo: {
+        id: 'demo',
+        name: 'Interactive Demo Workspace',
+        period: 'Sample Preview — Unauthenticated Visitor',
+        connectors: ['Stripe', 'QuickBooks'],
+        metrics: { grossRevenue: 25000, totalExpenses: 15000, cashOnHand: 95000, runwayMonths: 6.3, refundRatePct: 1.5, overdueInvoicesAmount: 0 }
+      }
+    };
+
+    let currentWorkspaceKey = 'demo';
     let isAuthenticatedUser = false;
     let currentSessionUser = null;
 
-    function buildCleanWorkspace(companyName = 'My Workspace', email = '') {
+    function formatUSD(amount, showPlus = false) {
+      const absVal = Math.abs(Math.round(amount)).toLocaleString('en-US');
+      if (amount < 0) return `-$${absVal}`;
+      return showPlus ? `+$${absVal}` : `$${absVal}`;
+    }
+
+    function buildCleanWorkspace(companyName = 'ProfitHarbor AI', email = '') {
       return {
         id: currentSessionUser?.id || 'user_workspace',
         name: companyName,
-        industry: 'Custom Workspace',
-        period: 'Current Executive Pulse — Ready for Your Data',
+        period: 'Live Workspace — Enter Your Numbers',
         connectors: [],
-        metrics: {
-          grossRevenue: 0,
-          revDeltaPct: 0,
-          rev90dAvg: 0,
-          revSources: 'No sources connected yet',
-          totalExpenses: 0,
-          expDeltaPct: 0,
-          expSources: 'Enter your expenses',
-          cashOnHand: 0,
-          runwayMonths: 0,
-          refundRatePct: 0,
-          refund90dAvgPct: 0,
-          refundAmount: 0,
-          overdueInvoicesCount: 0,
-          overdueInvoicesAmount: 0,
-          maxInvoiceAgeDays: 0,
-          adSpendDeltaPct: 0,
-          adConvDeltaPct: 0
-        },
-        narrative:
-          `Welcome${email ? ' (' + email + ')' : ''}! Your workspace is clean and ready. Click <strong>Enter / Edit Data</strong> above or <strong>Connect Data Source</strong> to add your own numbers.`
+        metrics: { grossRevenue: 0, totalExpenses: 0, cashOnHand: 0, runwayMonths: 0, refundRatePct: 0, overdueInvoicesAmount: 0 },
+        narrative: `Signed in as <strong>${email || 'account'}</strong>. Your workspace starts clean—click <strong>Enter / Edit Data</strong> to add your own figures.`
       };
-    }
-
-    function injectHeaderControls() {
-      const selectEl = document.getElementById('workspace-select');
-      if (!selectEl || document.getElementById('btn-enter-data')) return;
-      const container = selectEl.parentElement.parentElement;
-
-      const badge = document.createElement('span');
-      badge.id = 'session-plan-pill';
-      badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
-      badge.textContent = isAuthenticatedUser ? 'LOADING...' : 'DEMO MODE';
-      container.insertBefore(badge, selectEl.parentElement);
-
-      const editBtn = document.createElement('button');
-      editBtn.type = 'button';
-      editBtn.id = 'btn-enter-data';
-      editBtn.onclick = openDataEntryModal;
-      editBtn.className = 'px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer';
-      editBtn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i><span>Enter / Edit Data</span>';
-      container.appendChild(editBtn);
-
-      const authBtn = document.createElement('button');
-      authBtn.type = 'button';
-      authBtn.id = 'app-auth-action-btn';
-      authBtn.onclick = handleAppAuthButton;
-      authBtn.className = 'px-3 py-2 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-slate-200 text-xs font-semibold border border-[#1E293B] transition-all cursor-pointer';
-      authBtn.textContent = isAuthenticatedUser ? 'Sign Out' : 'Sign In';
-      container.appendChild(authBtn);
     }
 
     function populateWorkspaceSelect(keys) {
       const sel = document.getElementById('workspace-select');
-      sel.innerHTML = keys
-        .map((k) => {
-          const ws = WORKSPACES[k];
-          const suffix = isAuthenticatedUser ? '' : ' (Demo)';
-          return `<option value="${k}">${ws.name}${suffix}</option>`;
-        })
-        .join('');
+      sel.innerHTML = keys.map((k) => `<option value="${k}">${WORKSPACES[k].name}</option>`).join('');
       sel.value = currentWorkspaceKey;
     }
 
+    function changeWorkspace(key) {
+      currentWorkspaceKey = key;
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      const ws = WORKSPACES[currentWorkspaceKey];
+      const m = ws.metrics;
+      const netCash = m.grossRevenue - m.totalExpenses;
+      const marginPct = m.grossRevenue > 0 ? ((netCash / m.grossRevenue) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('digest-title').textContent = ws.period;
+      document.getElementById('digest-subtitle').textContent = `Workspace: ${ws.name}`;
+      document.getElementById('kpi-net-value').textContent = formatUSD(netCash, true);
+      document.getElementById('kpi-rev-value').textContent = formatUSD(m.grossRevenue, false);
+      document.getElementById('kpi-rev-source').textContent = ws.connectors.length ? ws.connectors.join(' + ') : 'Manual / Custom Data';
+      document.getElementById('kpi-exp-value').textContent = formatUSD(m.totalExpenses, false);
+      document.getElementById('kpi-margin-val').textContent = `${marginPct}% margin`;
+      document.getElementById('kpi-cash-value').textContent = formatUSD(m.cashOnHand, false);
+      document.getElementById('kpi-runway-badge').textContent = `${Number(m.runwayMonths || 0).toFixed(1)} Mos Runway`;
+      document.getElementById('executive-narrative').innerHTML = ws.narrative || 'Workspace metrics updated.';
+
+      const alerts = [];
+      if (m.refundRatePct > 3.0) alerts.push(`Refund rate (${m.refundRatePct}%) is above 3.0% guardrail.`);
+      if (m.overdueInvoicesAmount > 0) alerts.push(`Overdue invoices total ${formatUSD(m.overdueInvoicesAmount)}.`);
+      document.getElementById('anomaly-count').textContent = alerts.length;
+      document.getElementById('anomalies-list').innerHTML = alerts.length
+        ? alerts.map((a) => `<div class="bg-[#080B12] border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200">${a}</div>`).join('')
+        : `<div class="bg-[#080B12] border border-[#1E293B] rounded-xl p-3 text-xs text-slate-400">No guardrail alerts triggered.</div>`;
+    }
+
     async function initAuthAndWorkspace() {
-      injectHeaderControls();
       if (!pulseSupabase) {
         populateWorkspaceSelect(Object.keys(WORKSPACES));
         renderDashboard();
@@ -177,93 +275,44 @@
       isAuthenticatedUser = Boolean(currentSessionUser);
 
       const authBtn = document.getElementById('app-auth-action-btn');
-      const planPill = document.getElementById('session-plan-pill');
+      const planLabel = document.getElementById('session-plan-label');
 
       if (!isAuthenticatedUser) {
-        if (authBtn) authBtn.textContent = 'Sign In';
-        if (planPill) planPill.textContent = 'DEMO MODE';
+        authBtn.textContent = 'Sign In';
+        planLabel.textContent = 'DEMO MODE';
         populateWorkspaceSelect(Object.keys(WORKSPACES));
         renderDashboard();
         return;
       }
 
-      if (authBtn) authBtn.textContent = 'Sign Out';
-
-      // Clear all preloaded demo companies for signed-in accounts
+      authBtn.textContent = 'Sign Out';
       Object.keys(WORKSPACES).forEach((k) => delete WORKSPACES[k]);
 
       let wsName = 'ProfitHarbor AI';
       let wsId = currentSessionUser.id;
       let tierText = 'WORKSPACE ACTIVE';
-      let savedGuardrails = null;
-      let savedSources = [];
 
       try {
-        const { data: ownerRow } = await pulseSupabase
-          .from('owner_entitlements')
-          .select('role, lifetime_business, lifetime_pro')
-          .eq('user_id', currentSessionUser.id)
-          .maybeSingle();
-
-        const { data: wsRow } = await pulseSupabase
-          .from('pulse_workspaces')
-          .select('id, company_name, owner_email, plan_tier, subscription_status, guardrails, connected_sources')
-          .eq('owner_email', currentSessionUser.email)
-          .limit(1)
-          .maybeSingle();
-
-        if (ownerRow?.role === 'owner' || ownerRow?.lifetime_business) {
-          tierText = 'OWNER • AGENCY';
-        } else if (wsRow?.plan_tier) {
-          tierText = String(wsRow.plan_tier).toUpperCase();
-        }
-
-        if (wsRow) {
-          wsId = wsRow.id || wsId;
-          wsName = wsRow.company_name || wsName;
-          savedGuardrails = wsRow.guardrails || null;
-          if (Array.isArray(wsRow.connected_sources)) {
-            savedSources = wsRow.connected_sources;
-          }
-        } else {
-          await pulseSupabase.from('pulse_workspaces').insert({
-            id: currentSessionUser.id,
-            company_name: wsName,
-            owner_email: currentSessionUser.email,
-            plan_tier: 'starter',
-            subscription_status: 'active'
-          });
-        }
+        const { data: ownerRow } = await pulseSupabase.from('owner_entitlements').select('role, lifetime_business').eq('user_id', currentSessionUser.id).maybeSingle();
+        const { data: wsRow } = await pulseSupabase.from('pulse_workspaces').select('id, company_name, plan_tier').eq('owner_email', currentSessionUser.email).limit(1).maybeSingle();
+        if (ownerRow?.role === 'owner' || ownerRow?.lifetime_business) tierText = 'OWNER • AGENCY';
+        else if (wsRow?.plan_tier) tierText = String(wsRow.plan_tier).toUpperCase();
+        if (wsRow) { wsId = wsRow.id || wsId; wsName = wsRow.company_name || wsName; }
       } catch (_) {}
 
-      if (planPill) planPill.textContent = tierText;
-      localStorage.setItem('pulse_active_workspace_id', wsId);
-
+      planLabel.textContent = tierText;
       const cleanWs = buildCleanWorkspace(wsName, currentSessionUser.email);
       cleanWs.id = wsId;
-      cleanWs.connectors = savedSources;
 
-      const rawCustom = localStorage.getItem(`pulse_custom_metrics_${wsId}`);
-      if (rawCustom) {
+      const rawSaved = localStorage.getItem(`pulse_custom_metrics_${wsId}`);
+      if (rawSaved) {
         try {
-          const parsed = JSON.parse(rawCustom);
+          const parsed = JSON.parse(rawSaved);
           if (parsed.companyName) cleanWs.name = parsed.companyName;
           if (parsed.period) cleanWs.period = parsed.period;
           if (parsed.narrative) cleanWs.narrative = parsed.narrative;
           if (parsed.metrics) cleanWs.metrics = { ...cleanWs.metrics, ...parsed.metrics };
         } catch (_) {}
-      }
-
-      if (savedGuardrails) {
-        if (typeof savedGuardrails.max_refund_rate_pct === 'number') {
-          document.getElementById('slider-refund').value = savedGuardrails.max_refund_rate_pct;
-        }
-        if (typeof savedGuardrails.min_cash_runway_months === 'number') {
-          document.getElementById('slider-runway').value = savedGuardrails.min_cash_runway_months;
-        }
-        if (typeof savedGuardrails.max_invoice_overdue_days === 'number') {
-          document.getElementById('slider-invoice').value = savedGuardrails.max_invoice_overdue_days;
-        }
       }
 
       WORKSPACES[wsId] = cleanWs;
@@ -276,17 +325,15 @@
       if (isAuthenticatedUser && pulseSupabase) {
         await pulseSupabase.auth.signOut();
         localStorage.removeItem('pulse_active_workspace_id');
-        window.location.href = 'index.html';
-      } else {
-        window.location.href = 'index.html';
       }
+      window.location.href = 'index.html';
     }
 
     function openDataEntryModal() {
       const ws = WORKSPACES[currentWorkspaceKey];
       const m = ws.metrics;
       document.getElementById('input-company-name').value = ws.name || '';
-      document.getElementById('input-period').value = ws.period || 'Weekly Executive Pulse';
+      document.getElementById('input-period').value = ws.period || '';
       document.getElementById('input-gross-rev').value = m.grossRevenue ?? 0;
       document.getElementById('input-total-exp').value = m.totalExpenses ?? 0;
       document.getElementById('input-cash-on-hand').value = m.cashOnHand ?? 0;
@@ -294,7 +341,6 @@
       document.getElementById('input-refund-pct').value = m.refundRatePct ?? 0;
       document.getElementById('input-overdue-amt').value = m.overdueInvoicesAmount ?? 0;
       document.getElementById('input-narrative').value = (ws.narrative || '').replace(/<[^>]*>/g, '');
-
       const modal = document.getElementById('data-entry-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -309,57 +355,30 @@
     async function saveUserWorkspaceData(e) {
       e.preventDefault();
       const ws = WORKSPACES[currentWorkspaceKey];
-      const nameVal = document.getElementById('input-company-name').value.trim() || 'My Workspace';
-      const periodVal = document.getElementById('input-period').value.trim() || 'Weekly Executive Pulse';
-      const revVal = parseFloat(document.getElementById('input-gross-rev').value) || 0;
-      const expVal = parseFloat(document.getElementById('input-total-exp').value) || 0;
-      const cashVal = parseFloat(document.getElementById('input-cash-on-hand').value) || 0;
-      const runwayVal = parseFloat(document.getElementById('input-runway').value) || 0;
-      const refundPctVal = parseFloat(document.getElementById('input-refund-pct').value) || 0;
-      const overdueAmtVal = parseFloat(document.getElementById('input-overdue-amt').value) || 0;
-      const notesVal = document.getElementById('input-narrative').value.trim();
-
-      ws.name = nameVal;
-      ws.period = periodVal;
-      ws.metrics.grossRevenue = revVal;
-      ws.metrics.totalExpenses = expVal;
-      ws.metrics.cashOnHand = cashVal;
-      ws.metrics.runwayMonths = runwayVal;
-      ws.metrics.refundRatePct = refundPctVal;
-      ws.metrics.overdueInvoicesAmount = overdueAmtVal;
-      if (overdueAmtVal > 0 && ws.metrics.overdueInvoicesCount === 0) {
-        ws.metrics.overdueInvoicesCount = 1;
-        ws.metrics.maxInvoiceAgeDays = 35;
-      }
-      if (notesVal) {
-        ws.narrative = notesVal;
-      }
+      ws.name = document.getElementById('input-company-name').value.trim() || 'ProfitHarbor AI';
+      ws.period = document.getElementById('input-period').value.trim() || 'Weekly Executive Pulse';
+      ws.metrics.grossRevenue = parseFloat(document.getElementById('input-gross-rev').value) || 0;
+      ws.metrics.totalExpenses = parseFloat(document.getElementById('input-total-exp').value) || 0;
+      ws.metrics.cashOnHand = parseFloat(document.getElementById('input-cash-on-hand').value) || 0;
+      ws.metrics.runwayMonths = parseFloat(document.getElementById('input-runway').value) || 0;
+      ws.metrics.refundRatePct = parseFloat(document.getElementById('input-refund-pct').value) || 0;
+      ws.metrics.overdueInvoicesAmount = parseFloat(document.getElementById('input-overdue-amt').value) || 0;
+      const notes = document.getElementById('input-narrative').value.trim();
+      if (notes) ws.narrative = notes;
 
       if (isAuthenticatedUser && pulseSupabase) {
         localStorage.setItem(`pulse_custom_metrics_${ws.id}`, JSON.stringify({
-          companyName: ws.name,
-          period: ws.period,
-          narrative: ws.narrative,
-          metrics: ws.metrics
+          companyName: ws.name, period: ws.period, narrative: ws.narrative, metrics: ws.metrics
         }));
-        try {
-          await pulseSupabase
-            .from('pulse_workspaces')
-            .update({
-              company_name: ws.name,
-              connected_sources: ws.connectors
-            })
-            .eq('id', ws.id);
-        } catch (_) {}
+        try { await pulseSupabase.from('pulse_workspaces').update({ company_name: ws.name }).eq('id', ws.id); } catch (_) {}
       }
 
       populateWorkspaceSelect([currentWorkspaceKey]);
       renderDashboard();
       closeDataEntryModal();
-      showToast('Saved your workspace data!', 'success');
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      initAuthAndWorkspace();
-    });
+    window.addEventListener('DOMContentLoaded', initAuthAndWorkspace);
   </script>
+</body>
+</html>
