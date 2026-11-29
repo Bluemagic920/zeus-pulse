@@ -43,10 +43,26 @@
 
   <header class="sticky top-0 z-40 bg-[#080B12]/95 border-b border-[#1E293B]">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <a href="index.html" class="font-extrabold tracking-tight text-lg text-white">ZEUS ONE</a>
-        <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">Executive Pulse</span>
-      </div>
+      <a href="index.html" class="flex items-center gap-3.5">
+        <img src="zeus-pulse-logo.jpg" alt="Zeus One Executive Pulse"
+          onerror="this.style.display='none'; document.getElementById('app-fallback-icon').classList.remove('hidden');"
+          class="h-11 w-auto rounded-xl object-contain border border-amber-500/30 shadow-lg shadow-amber-500/15" />
+        <div id="app-fallback-icon" class="hidden w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-amber-700 flex items-center justify-center text-slate-950 font-extrabold text-xl shadow-lg shadow-amber-500/20">
+          <i class="fa-solid fa-bolt"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold tracking-tight text-lg text-white">ZEUS ONE</span>
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
+              Executive Pulse
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">
+            Zero-Export Cross-Platform Rollup &bull; <span class="text-slate-500">pulse.profitharborai.com</span>
+          </p>
+        </div>
+      </a>
+
       <div class="flex flex-wrap items-center gap-2.5">
         <span id="session-plan-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
           <span id="session-plan-label">DEMO MODE</span>
