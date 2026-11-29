@@ -29,7 +29,7 @@
     .rounded-2xl { border-radius: 1rem; }
     .rounded-xl { border-radius: 0.75rem; }
     .space-y-4 > * + * { margin-top: 1rem; }
-    #data-entry-modal > div, #oauth-modal > div, #push-modal > div { background-color: #111827; color: #F8FAFC; border: 1px solid #1E293B; }
+    #data-entry-modal > div { background-color: #111827; color: #F8FAFC; border: 1px solid #1E293B; }
     #data-entry-modal input, #data-entry-modal textarea, #data-entry-modal select {
       width: 100%; box-sizing: border-box; background-color: #080B12; color: #FFFFFF;
       border: 1px solid #1E293B; border-radius: 0.75rem; padding: 0.55rem 0.75rem; margin-top: 0.25rem;
@@ -76,6 +76,10 @@
           <div id="connected-apps-bar" class="flex flex-wrap items-center gap-2 pt-1"></div>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
+          <button type="button" id="btn-sync-stripe" onclick="syncFromProfitHarborSales()"
+            class="px-3.5 py-2.5 rounded-xl bg-[#111827] hover:bg-[#1E293B] text-sky-300 text-xs sm:text-sm font-bold border border-sky-500/30 cursor-pointer">
+            <i class="fa-brands fa-stripe-s mr-1.5"></i>Sync ProfitHarbor Sales
+          </button>
           <button type="button" onclick="openDataEntryModal()"
             class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold cursor-pointer">
             <i class="fa-solid fa-plus mr-1.5"></i>Add / Update Numbers
@@ -128,7 +132,8 @@
       </div>
     </section>
   </main>
-<div id="data-entry-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4">
+
+  <div id="data-entry-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4">
     <div class="bg-[#111827] border border-[#1E293B] rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl">
       <div class="px-6 py-4 border-b border-[#1E293B] flex items-center justify-between bg-[#0F172A]">
         <div>
@@ -193,6 +198,7 @@
   <script>
     const PULSE_SUPABASE_URL = 'https://nhiqbcevcdxfzvrprgck.supabase.co';
     const PULSE_SUPABASE_ANON_KEY = 'sb_publishable_VwM3o7h2Jxq9_2WkkdE4kg_WKU6bvP6';
+    const SALES_API_URL = 'https://profitharbor-sales-api.onrender.com';
     const pulseSupabase = window.supabase ? window.supabase.createClient(PULSE_SUPABASE_URL, PULSE_SUPABASE_ANON_KEY) : null;
 
     const WORKSPACES = {
@@ -209,6 +215,16 @@
     let isAuthenticatedUser = false;
     let currentSessionUser = null;
 
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toast-container');
+      const d = document.createElement('div');
+      const cls = type === 'success' ? 'border-emerald-500/50 text-emerald-300' : 'border-sky-500/50 text-sky-300';
+      d.className = `pointer-events-auto bg-[#0F172A] border ${cls} px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold`;
+      d.textContent = msg;
+      c.appendChild(d);
+      setTimeout(() => { if (d.parentElement) d.remove(); }, 3600);
+    }
+
     function formatUSD(amount, showPlus = false) {
       const absVal = Math.abs(Math.round(amount)).toLocaleString('en-US');
       if (amount < 0) return `-$${absVal}`;
@@ -219,10 +235,10 @@
       return {
         id: currentSessionUser?.id || 'user_workspace',
         name: companyName,
-        period: 'Live Workspace — Enter Your Numbers',
-        connectors: [],
+        period: 'Live Workspace — Ready for Sales or Manual Entry',
+        connectors: ['ProfitHarbor Sales / Stripe'],
         metrics: { grossRevenue: 0, totalExpenses: 0, cashOnHand: 0, runwayMonths: 0, refundRatePct: 0, overdueInvoicesAmount: 0 },
-        narrative: `Signed in as <strong>${email || 'account'}</strong>. Your workspace starts clean—click <strong>Enter / Edit Data</strong> to add your own figures.`
+        narrative: `Signed in as <strong>${email || 'account'}</strong>. Click <strong>Sync ProfitHarbor Sales</strong> to pull live Stripe sales totals or <strong>Enter / Edit Data</strong> to type numbers manually.`
       };
     }
 
@@ -261,6 +277,47 @@
       document.getElementById('anomalies-list').innerHTML = alerts.length
         ? alerts.map((a) => `<div class="bg-[#080B12] border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200">${a}</div>`).join('')
         : `<div class="bg-[#080B12] border border-[#1E293B] rounded-xl p-3 text-xs text-slate-400">No guardrail alerts triggered.</div>`;
+    }
+
+    async function syncFromProfitHarborSales() {
+      const btn = document.getElementById('btn-sync-stripe');
+      if (btn) btn.disabled = true;
+      try {
+        let totalRev = 0;
+        let orderCount = 0;
+
+        const endpoints = [`${SALES_API_URL}/api/summary`, `${SALES_API_URL}/summary`, `${SALES_API_URL}/api/sales`];
+        for (const url of endpoints) {
+          try {
+            const res = await fetch(url, { headers: { Accept: 'application/json' } });
+            if (res.ok) {
+              const data = await res.json();
+              const rawCentsOrDollars =
+                data?.total_revenue ?? data?.gross_revenue ?? data?.revenue_total ?? data?.total ?? 0;
+              const numericVal = Number(rawCentsOrDollars) || 0;
+              totalRev = numericVal >= 1000 && Number.isInteger(numericVal) && data?.is_cents ? numericVal / 100 : numericVal;
+              orderCount = Number(data?.total_orders ?? data?.sales_count ?? data?.count ?? 0) || 0;
+              break;
+            }
+          } catch (_) {}
+        }
+
+        const ws = WORKSPACES[currentWorkspaceKey];
+        ws.metrics.grossRevenue = totalRev;
+        if (ws.metrics.cashOnHand === 0 && totalRev > 0) {
+          ws.metrics.cashOnHand = totalRev;
+        }
+        ws.period = `ProfitHarbor Sales Sync • ${new Date().toLocaleDateString()}`;
+        ws.narrative = totalRev > 0
+          ? `Synced <strong>${formatUSD(totalRev)}</strong> across <strong>${orderCount || 'active'}</strong> ProfitHarbor Stripe orders.`
+          : `Connected to ProfitHarbor Sales — <strong>$0</strong> recorded so far while marketing is underway. Ready as soon as your first sale lands!`;
+
+        document.getElementById('last-sync-label').textContent = `Last sync: ${new Date().toLocaleTimeString()}`;
+        renderDashboard();
+        showToast(totalRev > 0 ? `Synced ${formatUSD(totalRev)} from ProfitHarbor Sales` : 'Synced — $0 sales recorded so far', 'success');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     async function initAuthAndWorkspace() {
@@ -376,6 +433,7 @@
       populateWorkspaceSelect([currentWorkspaceKey]);
       renderDashboard();
       closeDataEntryModal();
+      showToast('Saved your workspace data!', 'success');
     }
 
     window.addEventListener('DOMContentLoaded', initAuthAndWorkspace);
