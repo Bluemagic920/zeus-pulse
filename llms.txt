@@ -1,0 +1,12 @@
+# Zeus One Pulse
+
+> Automated executive reporting without manual spreadsheet exports.
+
+Zeus One Pulse provides weekly executive briefs, read-only integrations and financial anomaly alerts. See the public homepage for current features and pricing.
+
+## Public resources
+- [Product overview and pricing](https://pulse.profitharborai.com/)
+- [Frequently asked questions](https://pulse.profitharborai.com/#faq)
+- [ProfitHarbor AI](https://profitharborai.com/)
+
+Contact: support@profitharborai.com
